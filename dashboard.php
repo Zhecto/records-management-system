@@ -11,6 +11,7 @@ requireLogin();
   <p>Role: <?= e($_SESSION['role']) ?></p>
   <?php if ($_SESSION['role'] === 'admin'): ?>
     <p><a href="#">Manage users</a> (coming soon)</p>
+    <p><a href="records.php">View records</a></p>
   <?php endif; ?>
   <a href="logout.php">Log out</a>
 </body>

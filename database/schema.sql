@@ -73,5 +73,12 @@ CREATE TABLE access_logs (
   FOREIGN KEY (attachment_id) REFERENCES attachments(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE reference_counters (
+  type        ENUM('incoming','outgoing') NOT NULL,
+  year        SMALLINT NOT NULL,
+  last_number INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (type, year)
+) ENGINE=InnoDB;
+
 INSERT INTO categories (name) VALUES
  ('Letter'),('Memorandum'),('Resolution'),('Ordinance'),('Request'),('Report');
