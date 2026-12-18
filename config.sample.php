@@ -3,7 +3,8 @@ define('DB_HOST', 'localhost');
 define('DB_NAME', 'records_db');
 define('DB_USER', 'your_db_user');
 define('DB_PASS', 'your_db_password');            // XAMPP default; change on a real server
-define('STORAGE_PATH', __DIR__ . '/storage');
+define('STORAGE_PATH', 'C:/xampp/records_storage');
+define('MAX_UPLOAD_BYTES', 10 * 1024 * 1024);   // limit files to 10 MB
 
 $options = [
     PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,

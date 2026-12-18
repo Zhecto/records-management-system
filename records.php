@@ -7,7 +7,7 @@ $flash = $_SESSION['flash'] ?? '';
 unset($_SESSION['flash']);
 
 $rows = $pdo->query(
-    "SELECT r.reference_no, r.type, r.subject, r.sender_recipient,
+    "SELECT  r.id, r.reference_no, r.type, r.subject, r.sender_recipient,
             r.date_received, r.status, c.name AS category
      FROM records r
      JOIN categories c ON c.id = r.category_id
@@ -34,7 +34,7 @@ $canRegister = in_array($_SESSION['role'], ['admin', 'records_officer'], true);
     </tr>
     <?php foreach ($rows as $r): ?>
     <tr>
-      <td><?= e($r['reference_no']) ?></td>
+      <td><a href="record_view.php?id=<?= (int) $r['id'] ?>"><?= e($r['reference_no']) ?></a></td>
       <td><?= e($r['type']) ?></td>
       <td><?= e($r['subject']) ?></td>
       <td><?= e($r['sender_recipient']) ?></td>

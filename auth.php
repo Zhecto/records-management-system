@@ -45,3 +45,9 @@ function verifyCsrf(): void {
         exit('Invalid request.');
     }
 }
+
+function userCanViewRecord(int $userId, int $recordId): bool {
+    // Prototype rule: any logged-in user may view any record.
+    // A real system would check the user's division or the record's confidentiality.
+    return true;
+}
