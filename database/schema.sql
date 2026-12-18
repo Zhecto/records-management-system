@@ -82,3 +82,5 @@ CREATE TABLE reference_counters (
 
 INSERT INTO categories (name) VALUES
  ('Letter'),('Memorandum'),('Resolution'),('Ordinance'),('Request'),('Report');
+
+ ALTER TABLE records ADD INDEX idx_created (created_at);
