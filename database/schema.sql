@@ -83,4 +83,18 @@ CREATE TABLE reference_counters (
 INSERT INTO categories (name) VALUES
  ('Letter'),('Memorandum'),('Resolution'),('Ordinance'),('Request'),('Report');
 
- ALTER TABLE records ADD INDEX idx_created (created_at);
+ALTER TABLE records ADD INDEX idx_created (created_at);
+
+ALTER TABLE users
+  ADD COLUMN must_change_password TINYINT(1) NOT NULL DEFAULT 0 AFTER is_active;
+
+CREATE TABLE user_audit (
+  id             INT AUTO_INCREMENT PRIMARY KEY,
+  actor_id       INT NOT NULL,
+  target_user_id INT NULL,
+  action         VARCHAR(100) NOT NULL,
+  details        VARCHAR(255) NULL,
+  created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (actor_id)       REFERENCES users(id),
+  FOREIGN KEY (target_user_id) REFERENCES users(id)
+) ENGINE=InnoDB;

@@ -1,23 +1,70 @@
 <?php
 session_start();
 
-function isLoggedIn(): bool {
-    return isset($_SESSION['user_id']);
+function currentUser(): ?array {
+    static $user = false;                 // false = not loaded yet
+    if ($user !== false) return $user;
+
+    $user = null;
+    if (!isset($_SESSION['user_id'])) return null;
+
+    global $pdo;
+    $stmt = $pdo->prepare(
+        "SELECT id, first_name, last_name, role, is_active, must_change_password
+         FROM users WHERE id = ?"
+    );
+    $stmt->execute([$_SESSION['user_id']]);
+    $row = $stmt->fetch();
+
+    if (!$row || !$row['is_active']) {
+        $_SESSION = [];                   // account gone or disabled: end the session
+        return null;
+    }
+    $_SESSION['role'] = $row['role'];     // keep older pages in sync with the database
+    $user = $row;
+    return $user;
 }
 
-function requireLogin(): void {
-    if (!isLoggedIn()) {
-        header('Location: login.php');
+function isLoggedIn(): bool {
+    return currentUser() !== null;
+}
+
+function requireLogin(bool $allowPasswordChange = false): void {
+    $u = currentUser();
+    if (!$u) { header('Location: login.php'); exit; }
+    if ($u['must_change_password'] && !$allowPasswordChange) {
+        header('Location: change_password.php');
         exit;
     }
 }
 
 function requireRole(array $roles): void {
     requireLogin();
-    if (!in_array($_SESSION['role'], $roles, true)) {
+    if (!in_array(currentUser()['role'], $roles, true)) {
         http_response_code(403);
         exit('Access denied.');
     }
+}
+
+function generatePassword(int $length = 12): string {
+    $chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';  // no look-alikes (0/O, 1/l/I)
+    $out = '';
+    for ($i = 0; $i < $length; $i++) {
+        $out .= $chars[random_int(0, strlen($chars) - 1)];
+    }
+    return $out;
+}
+
+function passwordProblem(string $p): ?string {
+    if (strlen($p) < 8)  return 'Password must be at least 8 characters.';
+    if (strlen($p) > 72) return 'Password must be 72 characters or fewer.';
+    return null;
+}
+
+function logUserAction(PDO $pdo, int $actorId, ?int $targetId, string $action, string $details = ''): void {
+    $pdo->prepare(
+        "INSERT INTO user_audit (actor_id, target_user_id, action, details) VALUES (?, ?, ?, ?)"
+    )->execute([$actorId, $targetId, $action, $details === '' ? null : $details]);
 }
 
 function fullName(array $u): string {

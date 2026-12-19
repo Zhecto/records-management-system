@@ -2,7 +2,8 @@
 require 'config.php';
 require 'auth.php';
 
-if (!isLoggedIn()) { http_response_code(401); exit('Please log in.'); }
+$u = currentUser();
+if (!$u || $u['must_change_password']) { http_response_code(401); exit('Please log in.'); }
 
 $id = (int) ($_GET['id'] ?? 0);
 
