@@ -32,9 +32,11 @@ $allowed = [
     'png'  => ['mime' => 'image/png',  'detect' => ['image/png']],
 ];
 
-$chk = $pdo->prepare("SELECT COUNT(*) FROM records WHERE id = ?");
+$chk = $pdo->prepare("SELECT status FROM records WHERE id = ?");
 $chk->execute([$recordId]);
-if (!$chk->fetchColumn()) { http_response_code(404); exit('Record not found.'); }
+$recStatus = $chk->fetchColumn();
+if ($recStatus === false) { http_response_code(404); exit('Record not found.'); }
+if ($recStatus === 'archived') { fail('Archived records cannot be changed.', $back); }
 
 $f = $_FILES['file'] ?? null;
 if (!$f || $f['error'] !== UPLOAD_ERR_OK) {

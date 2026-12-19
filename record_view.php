@@ -1,6 +1,7 @@
 <?php
 require 'config.php';
 require 'auth.php';
+require 'workflow.php';
 requireLogin();
 
 $id = (int) ($_GET['id'] ?? 0);
@@ -19,6 +20,9 @@ if (!$r || !userCanViewRecord($_SESSION['user_id'], $id)) {
     http_response_code(404);
     exit('Record not found.');
 }
+
+$isArchived  = $r['status'] === 'archived';
+$allowedNext = TRANSITIONS[$r['status']] ?? [];
 
 $files = $pdo->prepare(
     "SELECT id, original_name, file_size, uploaded_at
@@ -57,9 +61,42 @@ $canUpload = in_array($_SESSION['role'], ['admin', 'records_officer'], true);
     <tr><td><b>Sender / Recipient</b></td><td><?= e($r['sender_recipient']) ?></td></tr>
     <tr><td><b>Date</b></td><td><?= e($r['date_received']) ?></td></tr>
     <tr><td><b>Category</b></td><td><?= e($r['category']) ?></td></tr>
-    <tr><td><b>Status</b></td><td><?= e($r['status']) ?></td></tr>
+    <tr><td><b>Status</b></td><td><?= e(statusLabel($r['status'])) ?></td></tr>
     <tr><td><b>Registered by</b></td><td><?= e($r['first_name'] . ' ' . $r['last_name']) ?></td></tr>
   </table>
+
+  <?php if ($isArchived): ?>
+    <p><b>This record is archived and read-only.</b></p>
+  <?php elseif ($canUpload): ?>
+
+    <?php if ($allowedNext): ?>
+    <h2>Update status</h2>
+    <form method="post" action="record_update.php">
+      <input type="hidden" name="csrf" value="<?= e(csrfToken()) ?>">
+      <input type="hidden" name="record_id" value="<?= (int) $id ?>">
+      <input type="hidden" name="action" value="status">
+      <input type="hidden" name="current_status" value="<?= e($r['status']) ?>">
+      <select name="new_status" required>
+        <?php foreach ($allowedNext as $s): ?>
+          <option value="<?= e($s) ?>"><?= e(statusLabel($s)) ?></option>
+        <?php endforeach; ?>
+      </select><br>
+      <textarea name="remarks" rows="3" cols="50" maxlength="1000"
+                placeholder="Optional note"></textarea><br>
+      <button type="submit">Change status</button>
+    </form>
+    <?php endif; ?>
+
+    <h2>Add a remark</h2>
+    <form method="post" action="record_update.php">
+      <input type="hidden" name="csrf" value="<?= e(csrfToken()) ?>">
+      <input type="hidden" name="record_id" value="<?= (int) $id ?>">
+      <input type="hidden" name="action" value="remark">
+      <textarea name="remarks" rows="3" cols="50" maxlength="1000" required></textarea><br>
+      <button type="submit">Add remark</button>
+    </form>
+
+  <?php endif; ?>
 
   <h2>Attachments</h2>
   <?php if (!$files): ?><p>No files attached.</p><?php endif; ?>
@@ -72,7 +109,7 @@ $canUpload = in_array($_SESSION['role'], ['admin', 'records_officer'], true);
     <?php endforeach; ?>
   </ul>
 
-  <?php if ($canUpload): ?>
+  <?php if ($canUpload && !$isArchived): ?>
   <form method="post" action="attach.php" enctype="multipart/form-data">
     <input type="hidden" name="csrf" value="<?= e(csrfToken()) ?>">
     <input type="hidden" name="record_id" value="<?= (int) $id ?>">

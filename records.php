@@ -1,6 +1,7 @@
 <?php
 require 'config.php';
 require 'auth.php';
+require 'workflow.php';
 requireLogin();
 
 $flash = $_SESSION['flash'] ?? '';
@@ -149,7 +150,7 @@ $canRegister = in_array($_SESSION['role'], ['admin', 'records_officer'], true);
       <td><?= e($r['sender_recipient']) ?></td>
       <td><?= e($r['date_received']) ?></td>
       <td><?= e($r['category']) ?></td>
-      <td><?= e($r['status']) ?></td>
+      <td><?= e(statusLabel($r['status'])) ?></td>
     </tr>
     <?php endforeach; ?>
     <?php if (!$rows): ?><tr><td colspan="7">No records match your search.</td></tr><?php endif; ?>
